@@ -48,6 +48,9 @@ ul{list-style:none;margin:0;padding:0}.item{border-top:1px solid var(--line);pad
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:12px;border-radius:6px;max-height:320px;overflow:auto;font:inherit;margin:8px 0}
 .slider{display:grid;grid-template-columns:7em 1fr;align-items:center;font-size:14px;margin-top:8px}
 ul .small{margin-right:8px}.del{color:var(--bad);border-color:var(--bad)}
+#done{position:absolute;inset:0;background:var(--act);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;text-align:center;overflow-wrap:anywhere}
+#done[data-kind=lock]{background:var(--warn)}#dtitle{font-size:32px;line-height:1.4}
+#dmark{width:28px;height:52px;border:solid #fff;border-width:0 9px 9px 0;transform:rotate(45deg);margin-bottom:20px}
 summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -62,15 +65,16 @@ summary{cursor:pointer;font-weight:600}
     <div class="row"><button class="go" id="sendtext" disabled>テキストを表示して送る</button>
     <label class="btn">ファイルを選んで送る<input id="file" type="file" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
     <p class="msg" id="smsg" role="status">読み込み中…</p></section>
-   <section class="card"><h2>速度テスト</h2><p class="note" style="margin-top:0">0.5MBの乱数データを送り、相手のPCで実際の速度を測ります。合言葉は不要です。</p>
+   <section class="card"><h2>速度テスト</h2><p class="note" style="margin-top:0">0.5MBの乱数データを送り、相手のPCで実際の速度を測ります。</p>
     <div class="row"><button id="test" disabled>0.5MBのテストデータを送る</button></div></section>
   </div>
   <div>
-   <section class="card"><h2><label for="spass">合言葉</label></h2>
+   <section class="card"><h2>暗号化</h2><label><input type="checkbox" id="enc"> 暗号化する</label>
+    <p class="note" id="plain">今は暗号化しません。画面を撮影した人は中身を読めます。</p>
+    <div id="encbox" hidden><label class="f" for="spass">合言葉</label>
     <input id="spass" type="password" autocomplete="off" spellcheck="false" style="width:100%">
     <div class="row"><button class="small" id="gen">強い合言葉を作る</button><label><input type="checkbox" id="show"> 表示する</label></div>
-    <p class="note">両方のPCで同じ合言葉を使います。画面を撮影されても、合言葉がなければ中身とファイル名は読めません。短い合言葉は総当たりで破られるおそれがあります。</p>
-    <label class="note" style="display:block"><input type="checkbox" id="noenc"> 暗号化しない</label></section>
+    <p class="note">受け取る側で同じ合言葉を入力します。画面を撮影されても、合言葉がなければ中身とファイル名は読めません。短い合言葉は総当たりで破られるおそれがあります。</p></div></section>
    <section class="card"><h2>表示の設定</h2>
     <label class="f">コードの大きさ<select id="mode"><option value="68">標準(1コマ約7.5KB)</option><option value="67">小さめ(約5KB)</option><option value="66">最小(約3KB、読みやすさ優先)</option></select></label>
     <label class="f">毎秒のコマ数<select id="fps"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></label>
@@ -82,7 +86,7 @@ summary{cursor:pointer;font-weight:600}
 </div>
 <div id="recv" hidden class="cols">
  <div>
-  <section class="card"><div id="view" data-state="idle"><video id="video" muted playsinline></video><div id="guide"></div></div>
+  <section class="card"><div id="view" data-state="idle"><video id="video" muted playsinline></video><div id="guide"></div><div id="done" role="alert" hidden><div id="dmark"></div><strong id="dtitle"></strong><span id="ddetail"></span></div></div>
    <p id="state" role="status">カメラは停止中です</p><div class="track"><div id="bar"></div></div>
    <div class="row"><button class="go" id="open">カメラを開始</button>
     <select id="cam" aria-label="カメラ"><option value="">既定のカメラ</option></select>

@@ -78,8 +78,8 @@ const Send = (() => {
   }
 
   async function start(bytes, meta) {
-    const pass = $('noenc').checked ? '' : $('spass').value.trim();
-    if (!pass && !$('noenc').checked && meta.kind !== 'test') { say('smsg', '合言葉を入れるか、「暗号化しない」を選んでください。', 'bad'); $('spass').focus(); return; }
+    const pass = $('enc').checked ? $('spass').value.trim() : '';
+    if (!pass && $('enc').checked && meta.kind !== 'test') { say('smsg', '合言葉を入れるか、「暗号化する」を外してください。', 'bad'); $('spass').focus(); return; }
     say('smsg', '準備中…');
     try {
       await init();
@@ -112,7 +112,7 @@ const Send = (() => {
 const Recv = (() => {
   const video = $('video');
   let stream, workers = [], idle = [], sink, on = false, mode = 0, tryI = 0, lastGood = 0, cur = null, gen = 0;
-  let sec = [], ignore = null, seen = new Set(), pending = null, canvas, log = [], track, wake, noVF = typeof VideoFrame === 'undefined';
+  let sec = [], ignore = null, seen = new Set(), pending = null, canvas, log = [], track, wake, audio, noVF = typeof VideoFrame === 'undefined';
 
   const reset = () => { cur = null; };
   async function newSink() {
@@ -122,7 +122,8 @@ const Recv = (() => {
   }
 
   async function open() {
-    say('rmsg', 'カメラを準備中…');
+    say('rmsg', 'カメラを準備中…'); $('done').hidden = true;
+    try { audio ||= new AudioContext(); audio.resume(); } catch {}
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('このブラウザではカメラを使えません。ChromeかEdgeで開いてください。');
       close();
@@ -241,10 +242,25 @@ const Recv = (() => {
       if (seen.has(n)) return;
       try { await accept(data, r); seen.add(n); }
       catch (e) {
-        if (e.needPass) { seen.add(n); pending = { data, r }; $('ask').hidden = false; say('askmsg', e.message, 'bad'); $('rpass').focus(); }
+        if (e.needPass) { seen.add(n); pending = { data, r }; celebrate('受信しました', '合言葉で保護されています', true); $('ask').hidden = false; say('askmsg', e.message, 'bad'); $('rpass').focus(); }
         else { ignore = null; say('rmsg', e.message + '。もう一度読み取ります。', 'bad'); }
       }
     }
+  }
+  // 受信が終わったらカメラを止め、画面・音・振動で知らせる
+  function celebrate(title, detail, locked) {
+    close();
+    $('done').hidden = false; $('done').dataset.kind = locked ? 'lock' : 'ok';
+    $('dtitle').textContent = title; $('ddetail').textContent = detail;
+    $('state').textContent = locked ? '合言葉を入れると開けます' : 'カメラを止めました'; $('open').textContent = '続けて受け取る';
+    navigator.vibrate?.([120, 60, 120]);
+    try {
+      [880, 1320].forEach((f, i) => {
+        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.15;
+        o.frequency.value = f; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.3);
+      });
+    } catch {}
   }
   async function unlock() {
     if (!pending) return;
@@ -277,6 +293,7 @@ const Recv = (() => {
     x.onclick = () => { li.remove(); listed(); };
     li.append(x);
     $('list').prepend(li); listed();
+    celebrate('受信しました', `${meta.kind === 'text' ? 'テキスト' : meta.kind === 'test' ? '速度テスト ' + speed : name}(${kb(body.length)})`);
     log.push([new Date().toISOString(), meta.kind, r.bytes, r.sec.toFixed(2), r.sec > 0.2 ? (r.bytes / 1000 / r.sec).toFixed(1) : '', MODES[r.mode], meta.fps, r.cam, r.frames, r.tried, r.found, (r.frac * 100).toFixed(0), r.camName.replace(/,/g, ' '), navigator.userAgent.replace(/,/g, ' ')].join(','));
     listed();
   }
@@ -286,7 +303,8 @@ const Recv = (() => {
   };
   // 受け取ったデータはメモリ上にしかないため、参照を外せば消える
   function clear() {
-    $('list').replaceChildren(); log = []; pending = null;
+    $('list').replaceChildren(); log = []; pending = null; $('done').hidden = true;
+    if (!on) { seen.clear(); ignore = null; status('idle'); $('open').textContent = 'カメラを開始'; } // 消した後は同じものを受け取り直せる
     $('ask').hidden = true; $('logtext').value = ''; $('logtext').hidden = true;
     listed();
   }
@@ -352,7 +370,8 @@ $('gen').onclick = () => {
   $('spass').value = [...r].map((x, i) => (i && i % 5 === 0 ? '-' : '') + a[x & 31]).join(''); $('spass').type = 'text'; $('show').checked = true;
 };
 $('show').onchange = e => $('spass').type = e.target.checked ? 'text' : 'password';
-$('noenc').onchange = e => { $('spass').disabled = $('gen').disabled = e.target.checked; };
+const encUI = () => { $('encbox').hidden = !$('enc').checked; $('plain').hidden = $('enc').checked; };
+$('enc').onchange = encUI; encUI();
 $('stop').onclick = Send.back;
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen();
 new ResizeObserver(Send.fit).observe($('screen'));
