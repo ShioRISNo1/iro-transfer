@@ -1,0 +1,5 @@
+cimbar_js.js / cimbar_js.wasm: libcimbar v0.6.9 公式リリースの cimbar.wasm.tar.gz から無改変で取り出したもの
+配布元: https://github.com/sz3/libcimbar/releases/tag/v0.6.9
+ソース: https://github.com/sz3/libcimbar (tag v0.6.9, commit 0eee8920f9c35188b29e81ec995bb7cac2216de1)
+SHA-256 (cimbar.wasm.tar.gz): f847edd99779583dcca75b37d39cfe1f557f4fadb68638c5e8b6d6f0ef14ada0
+ライセンス: Mozilla Public License 2.0

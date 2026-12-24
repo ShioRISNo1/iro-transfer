@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; media-src blob: mediastream:; connect-src 'none';@@PWACSP@@ form-action 'none'; base-uri 'none'">
+@@PWAHEAD@@<title>画面とカメラで送る</title>
+<!-- 画像コードの生成と解読に libcimbar v0.6.9 (MPL 2.0) を無改変で同梱。ソース: https://github.com/sz3/libcimbar/tree/v0.6.9 -->
+<style>
+:root{--ink:#17201d;--sub:#5a6662;--line:#ccd5d1;--bg:#eef2f0;--card:#fff;--act:#0b6b57;--bad:#a8321f;--warn:#8a5a00}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
+[role=tablist]{display:flex;gap:4px}
+[role=tab]{border:0;background:none;color:var(--sub);border-radius:0;border-bottom:3px solid transparent;padding:6px 16px}
+[role=tab][aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:24px}
+button,.btn{font:inherit;font-weight:600;padding:8px 18px;border:1px solid var(--act);background:var(--card);color:var(--act);border-radius:6px;cursor:pointer;display:inline-block}
+.go{background:var(--act);color:#fff}button:disabled{opacity:.45;cursor:default}.small{padding:3px 14px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid #58b9a3;outline-offset:2px}
+input[type=password],input[type=text],select,textarea{font:inherit;padding:8px 10px;border:1px solid #8b9893;border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:170px;resize:vertical;display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:1fr}main{padding:12px}header{padding:8px 16px}section.card{padding:14px}}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.note{color:var(--sub);font-size:14px;margin:6px 0 0}
+label.f{display:grid;gap:2px;font-size:14px;color:var(--sub);margin-top:10px}
+.msg{min-height:1.7em;margin:10px 0 0;font-weight:600}.msg[data-kind=bad]{color:var(--bad)}
+#stage{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;z-index:5}
+#screen{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+#stage footer{display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;font-size:14px;flex-wrap:wrap}
+#stage{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{padding-top:max(12px,env(safe-area-inset-top))}
+#stage footer button{padding:3px 14px}
+#view{position:relative;background:#101614;border-radius:8px;overflow:hidden;aspect-ratio:16/9;max-height:70vh;width:100%;container-type:size}
+#video{width:100%;height:100%;object-fit:contain;display:block}
+#guide{position:absolute;inset:0;margin:auto;width:min(92cqw,92cqh);height:min(92cqw,92cqh);border:3px dashed #ffffffa0;border-radius:4px}
+#view:not([data-on]) #guide{display:none}
+[data-state=found] #guide{border-color:#ffc94d}[data-state=recv] #guide,[data-state=done] #guide{border:3px solid #3fe0b0}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}#bar{height:100%;width:0;background:var(--act)}
+#state{font-weight:700;margin:12px 0 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0;font-size:14px}dt{color:var(--sub)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.now{font-size:14px;color:var(--sub);margin:0 0 8px}.now b{font-size:38px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px}
+ul{list-style:none;margin:0;padding:0}.item{border-top:1px solid var(--line);padding:14px 0}.item:first-child{border-top:0;padding-top:4px}
+.ihead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;overflow-wrap:anywhere}
+.tag{font-size:13px;font-weight:600}.ok{color:var(--act)}.warn{color:var(--warn)}.big{font-size:30px;font-weight:700;margin:4px 0;line-height:1.3}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:12px;border-radius:6px;max-height:320px;overflow:auto;font:inherit;margin:8px 0}
+.slider{display:grid;grid-template-columns:7em 1fr;align-items:center;font-size:14px;margin-top:8px}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>画面とカメラで送る</h1>
+<div role="tablist"><button role="tab" id="t-send" aria-selected="true">送る</button><button role="tab" id="t-recv" aria-selected="false">受け取る</button></div></header>
+<main>@@PWABODY@@
+<div id="send">
+ <div id="compose" class="cols">
+  <div>
+   <section class="card"><h2><label for="text">テキスト</label></h2><textarea id="text"></textarea>
+    <div class="row"><button class="go" id="sendtext" disabled>テキストを表示して送る</button>
+    <label class="btn">ファイルを選んで送る<input id="file" type="file" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+    <p class="msg" id="smsg" role="status">読み込み中…</p></section>
+   <section class="card"><h2>速度テスト</h2><p class="note" style="margin-top:0">0.5MBの乱数データを送り、相手のPCで実際の速度を測ります。合言葉は不要です。</p>
+    <div class="row"><button id="test" disabled>0.5MBのテストデータを送る</button></div></section>
+  </div>
+  <div>
+   <section class="card"><h2><label for="spass">合言葉</label></h2>
+    <input id="spass" type="password" autocomplete="off" spellcheck="false" style="width:100%">
+    <div class="row"><button class="small" id="gen">強い合言葉を作る</button><label><input type="checkbox" id="show"> 表示する</label></div>
+    <p class="note">両方のPCで同じ合言葉を使います。画面を撮影されても、合言葉がなければ中身とファイル名は読めません。短い合言葉は総当たりで破られるおそれがあります。</p>
+    <label class="note" style="display:block"><input type="checkbox" id="noenc"> 暗号化しない</label></section>
+   <section class="card"><h2>表示の設定</h2>
+    <label class="f">コードの大きさ<select id="mode"><option value="68">標準(1コマ約7.5KB)</option><option value="67">小さめ(約5KB)</option><option value="66">最小(約3KB、読みやすさ優先)</option></select></label>
+    <label class="f">毎秒のコマ数<select id="fps"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></label>
+    <p class="note">読み取れないときは、コマ数を下げてからコードを小さくしてください。</p></section>
+  </div>
+ </div>
+ <div id="stage" hidden><div id="screen"><canvas id="code"></canvas></div>
+  <footer><span id="sending"></span><button id="full">全画面</button><button id="stop">終了</button></footer></div>
+</div>
+<div id="recv" hidden class="cols">
+ <div>
+  <section class="card"><div id="view" data-state="idle"><video id="video" muted playsinline></video><div id="guide"></div></div>
+   <p id="state" role="status">カメラは停止中です</p><div class="track"><div id="bar"></div></div>
+   <div class="row"><button class="go" id="open">カメラを開始</button>
+    <select id="cam" aria-label="カメラ"><option value="">既定のカメラ</option></select>
+    <select id="res" aria-label="解像度"><option value="1920x1080">1920×1080</option><option value="1280x720">1280×720</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160</option></select></div>
+   <p class="msg" id="rmsg"></p>
+   <div id="ask" hidden><label class="f">合言葉<input id="rpass" type="password" autocomplete="off"></label><div class="row"><button class="go" id="unlock">開く</button><span id="askmsg" class="msg" style="margin:0"></span></div></div>
+  </section>
+  <section class="card"><h2>受け取ったもの</h2><p id="empty" class="note">まだありません。送る側の画面を、点線の枠いっぱいに映してください。</p><ul id="list"></ul>
+   <button id="copylog" class="small" hidden>測定結果をコピー</button><textarea id="logtext" hidden readonly></textarea></section>
+ </div>
+ <div>
+  <section class="card"><h2>測定</h2><p class="now"><b id="speed">–</b>KB/秒(受信中の平均)</p>
+   <dl><dt>カメラのコマ数/秒</dt><dd id="fcam">–</dd><dt>読めたコマ数/秒</dt><dd id="fgood">–</dd><dt>読めたコマの読取率</dt><dd id="frac">–</dd><dt>処理が間に合わず捨てたコマ/秒</dt><dd id="drop">–</dd><dt>1コマの解読時間(ミリ秒)</dt><dd id="ms">–</dd><dt>映像の大きさ</dt><dd id="size">–</dd></dl></section>
+  <section class="card"><details><summary>カメラの手動調整</summary><div id="tune"><p class="note">カメラを開始すると表示されます。</p></div></details></section>
+ </div>
+</div>
+</main>
+<script type="text/plain" id="wasm">@@WASM@@</script>
+<script type="text/plain" id="engine">@@ENGINE@@</script>
+<script type="text/plain" id="worker">@@WORKER@@</script>
+<script>
+@@ENVELOPE@@
+@@APP@@
+@@PWAJS@@
+</script>
+</body></html>
