@@ -47,6 +47,7 @@ ul{list-style:none;margin:0;padding:0}.item{border-top:1px solid var(--line);pad
 .tag{font-size:13px;font-weight:600}.ok{color:var(--act)}.warn{color:var(--warn)}.big{font-size:30px;font-weight:700;margin:4px 0;line-height:1.3}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:12px;border-radius:6px;max-height:320px;overflow:auto;font:inherit;margin:8px 0}
 .slider{display:grid;grid-template-columns:7em 1fr;align-items:center;font-size:14px;margin-top:8px}
+ul .small{margin-right:8px}.del{color:var(--bad);border-color:var(--bad)}
 summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -90,7 +91,7 @@ summary{cursor:pointer;font-weight:600}
    <div id="ask" hidden><label class="f">合言葉<input id="rpass" type="password" autocomplete="off"></label><div class="row"><button class="go" id="unlock">開く</button><span id="askmsg" class="msg" style="margin:0"></span></div></div>
   </section>
   <section class="card"><h2>受け取ったもの</h2><p id="empty" class="note">まだありません。送る側の画面を、点線の枠いっぱいに映してください。</p><ul id="list"></ul>
-   <button id="copylog" class="small" hidden>測定結果をコピー</button><textarea id="logtext" hidden readonly></textarea></section>
+   <div class="row"><button id="copylog" class="small" hidden>測定結果をコピー</button><button id="clear" class="small del" hidden>すべて消去</button></div><textarea id="logtext" hidden readonly></textarea></section>
  </div>
  <div>
   <section class="card"><h2>測定</h2><p class="now"><b id="speed">–</b>KB/秒(受信中の平均)</p>

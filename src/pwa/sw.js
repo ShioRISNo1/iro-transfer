@@ -8,3 +8,4 @@ addEventListener('fetch', e => e.respondWith((async () => {
   const hit = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
   return hit || new Response('', { status: 404 });
 })()));
+addEventListener('message', e => { if (e.data === 'skip') skipWaiting(); });

@@ -273,9 +273,22 @@ const Recv = (() => {
       li.append(b);
     }
     li.append(el('p', 'note', `${kb(body.length)}(送信量 ${kb(r.bytes)})/${r.sec.toFixed(1)}秒/${speed}。読めたコマ ${r.frames}/${r.tried}、読めたコマの平均読取率 ${Math.round(r.frac * 100)}%。内容の照合 一致。`));
-    $('list').prepend(li); $('empty').hidden = true;
+    const x = el('button', 'small del', '消去');
+    x.onclick = () => { li.remove(); listed(); };
+    li.append(x);
+    $('list').prepend(li); listed();
     log.push([new Date().toISOString(), meta.kind, r.bytes, r.sec.toFixed(2), r.sec > 0.2 ? (r.bytes / 1000 / r.sec).toFixed(1) : '', MODES[r.mode], meta.fps, r.cam, r.frames, r.tried, r.found, (r.frac * 100).toFixed(0), r.camName.replace(/,/g, ' '), navigator.userAgent.replace(/,/g, ' ')].join(','));
-    $('copylog').hidden = false;
+    listed();
+  }
+  const listed = () => {
+    const n = $('list').children.length;
+    $('empty').hidden = n > 0; $('clear').hidden = !n && !log.length; $('copylog').hidden = !log.length;
+  };
+  // 受け取ったデータはメモリ上にしかないため、参照を外せば消える
+  function clear() {
+    $('list').replaceChildren(); log = []; pending = null;
+    $('ask').hidden = true; $('logtext').value = ''; $('logtext').hidden = true;
+    listed();
   }
 
   function status(s) {
@@ -301,7 +314,7 @@ const Recv = (() => {
   }, 300);
 
   const csv = () => 'time,kind,bytes,sec,KB_per_s,mode,send_fps,camera,frames_read,frames_tried,frames_found,read_pct,camera_name,browser\n' + log.join('\n');
-  return { toggle: () => on ? close() : open(), open, close, unlock, csv, isOn: () => on };
+  return { clear, toggle: () => on ? close() : open(), open, close, unlock, csv, isOn: () => on };
 })();
 
 // iPhoneとiPadではダウンロードが不安定なため、共有メニューから「ファイルに保存」してもらう
@@ -350,6 +363,7 @@ document.addEventListener('visibilitychange', () => { if (MOBILE && !document.hi
 $('open').onclick = Recv.toggle;
 $('cam').onchange = $('res').onchange = () => Recv.isOn() && Recv.open();
 $('unlock').onclick = Recv.unlock;
+$('clear').onclick = () => { if (confirm('受け取ったデータと測定結果をすべて消去しますか？保存していないものは元に戻せません。')) Recv.clear(); };
 $('copylog').onclick = async () => { try { await navigator.clipboard.writeText(Recv.csv()); $('copylog').textContent = 'コピーしました'; } catch { $('logtext').hidden = false; $('logtext').value = Recv.csv(); $('logtext').select(); } setTimeout(() => $('copylog').textContent = '測定結果をコピー', 2000); };
 
 loadEngine().then(() => { document.body.dataset.ready = '1'; for (const b of document.querySelectorAll('button[disabled],input[disabled]')) b.disabled = false; say('smsg', ''); tab('send'); },
