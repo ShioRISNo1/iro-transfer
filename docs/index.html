@@ -399,7 +399,7 @@ const Recv = (() => {
   }
   function close() {
     on = false; wake?.release?.(); wake = null; stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
-    delete $('view').dataset.on; $('open').textContent = 'カメラを開始'; $('tune').replaceChildren(); status('idle');
+    delete $('view').dataset.on; $('open').textContent = 'カメラを開始'; $('tune').replaceChildren(); $('bar').style.width = '0'; status('idle');
   }
 
   // カメラが対応している項目だけ、手動調整を出す
@@ -492,7 +492,8 @@ const Recv = (() => {
   }
   // 受信が終わったらカメラを止め、画面・音・振動で知らせる
   function celebrate(title, detail, locked) {
-    close();
+    close(); $('bar').style.width = '100%';
+    $('view').scrollIntoView({ block: 'center' });
     $('done').hidden = false; $('done').dataset.kind = locked ? 'lock' : 'ok';
     $('dtitle').textContent = title; $('ddetail').textContent = detail;
     $('state').textContent = locked ? '合言葉を入れると開けます' : 'カメラを止めました'; $('open').textContent = '続けて受け取る';
